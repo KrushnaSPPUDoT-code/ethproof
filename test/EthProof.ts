@@ -75,6 +75,33 @@ describe("EthProof", async function () {
     );
   });
 
+  it("prevents another authorized issuer from revoking a credential", async function () {
+    const { publicClient, builder, issuer, contract } = await deployFixture();
+
+    const authorizeHash = await contract.write.setIssuer([
+      issuer.account.address,
+      true,
+    ]);
+    await publicClient.waitForTransactionReceipt({ hash: authorizeHash });
+
+    const issueHash = await contract.write.issueCredential([
+      builder.account.address,
+      "Contributor",
+      keccak256(toBytes("secure-evidence")),
+    ]);
+    await publicClient.waitForTransactionReceipt({ hash: issueHash });
+
+    const otherIssuerContract = await viem.getContractAt(
+      "EthProof",
+      contract.address,
+      { client: { wallet: issuer } }
+    );
+
+    await assert.rejects(
+      otherIssuerContract.write.revokeCredential([1n])
+    );
+  });
+
   it("marks a revoked credential as invalid", async function () {
     const { publicClient, builder, contract } = await deployFixture();
 

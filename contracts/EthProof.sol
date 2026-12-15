@@ -99,11 +99,9 @@ contract EthProof {
         Credential storage credential = credentials[credentialId];
 
         if (credential.builder == address(0)) revert InvalidCredential();
-        if (
-            msg.sender != owner &&
-            msg.sender != credential.issuer &&
-            !authorizedIssuers[msg.sender]
-        ) revert NotAuthorizedIssuer();
+        if (msg.sender != owner && msg.sender != credential.issuer) {
+            revert NotAuthorizedIssuer();
+        }
         if (credential.revoked) revert AlreadyRevoked();
 
         credential.revoked = true;
