@@ -382,17 +382,40 @@ export default function App() {
   return (
     <div className="app-shell">
       <aside className="sidebar">
-        <div className="brand"><span className="brand-mark">◆</span> ethproof<span className="brand-dot">.</span></div>
+        <div className="brand"><span className="brand-mark">⟠</span> EthProof</div>
         <div className="side-label">WORKSPACE</div>
-        {['Overview', 'My Credentials', 'Explore Builders'].map((item, i) => (
-          <button key={item} className={`nav-item ${tab === item ? 'selected' : ''}`} onClick={() => setTab(item)}>
-            <span>{['◈', '✧', '◎'][i]}</span>{item}
+        {[
+          { name: 'Overview', icon: '⌂' },
+          { name: 'Credentials', icon: '✧' },
+          { name: 'Issue Credential', icon: '＋' },
+          { name: 'Verify Credential', icon: '◈' },
+          { name: 'Manage Issuers', icon: '♙' },
+          { name: 'Evidence Verification', icon: '✓' },
+          { name: 'Share & QR', icon: '▦' },
+        ].map((item) => (
+          <button
+            key={item.name}
+            className={`nav-item ${tab === item.name ? 'selected' : ''}`}
+            onClick={() => setTab(item.name)}
+          >
+          {item.name === 'Overview' && (
+            <span className="nav-icon nav-icon-overview">
+              {item.icon}
+             </span>
+)}
+<span>{item.name}</span>
           </button>
         ))}
         <div className="sidebar-bottom">
-          <div className="network-pill"><span className="online-dot" /> Ethereum Sepolia</div>
-          <p>Reputation you can verify.</p>
-          <small>ETHPROOF · TESTNET DEMO</small>
+          <div className="wallet-status">
+            <span className="online-dot"></span>
+            <span>Connected to<br/>Sepolia Testnet</span>
+            <span>↗</span>
+          </div>
+          <div className="wallet-address">
+            {wallet ? `${wallet.slice(0, 6)}...${wallet.slice(-4)}` : 'Connect your wallet'}
+            {wallet && <button onClick={() => navigator.clipboard.writeText(wallet)}>▢</button>}
+          </div>
         </div>
       </aside>
 
@@ -412,12 +435,13 @@ export default function App() {
           </div>
         )}
 
+        {tab === "Overview" && (<>
         <section className="hero">
           <div className="hero-text">
             <div className="eyebrow"><span>✦</span> YOUR WEB3 IDENTITY</div>
-            <h1>Proof of work.<br /><span>Proof of trust.</span></h1>
-            <p>Your achievements travel with you. Build a reputation that anyone can verify on Ethereum.</p>
-            <button className="primary-button" onClick={() => setTab('My Credentials')}>Explore credentials <span>↗</span></button>
+            <h1>Welcome to <span>EthProof</span></h1>
+            <p>Issue, verify and manage credentials on the blockchain with complete transparency and security.</p>
+            <button className="primary-button" onClick={() => setTab('Credentials')}>Explore Features <span>→</span></button>
           </div>
           <div className="hero-art">
             <div className="orbit orbit-one" /><div className="orbit orbit-two" /><div className="orbit orbit-three" />
@@ -437,19 +461,24 @@ export default function App() {
 
         <section className="stats-grid">
           <div className="stat-card">
-            <span>Example credentials</span>
-            <strong>03</strong>
-            <small>Illustrative cards, not issued credentials</small>
+            <span className="stat-icon purple">▤</span>
+            <strong>{dashboardCredentials.length}</strong>
+            <small>Total Credentials</small>
           </div>
           <div className="stat-card">
-            <span>Wallet status</span>
-            <strong className="stat-word">{wallet ? 'Connected' : 'Guest'}</strong>
-            <small>{wallet ? `${wallet.slice(0, 6)}…${wallet.slice(-4)}` : 'Connect to get started'}</small>
+            <span className="stat-icon green">✓</span>
+            <strong>{dashboardCredentials.length ? Math.round(dashboardCredentials.filter(c => c.valid && !c.revoked).length / dashboardCredentials.length * 100) + '%' : '—'}</strong>
+            <small>Verification Rate</small>
           </div>
           <div className="stat-card">
-            <span>Contract status</span>
-            <strong className="stat-word">Deployed</strong>
-            <small>Ethereum Sepolia · Chain ID 11155111</small>
+            <span className="stat-icon blue">♟</span>
+            <strong>{chainInfo?.isOwner || chainInfo?.authorized ? '1' : '—'}</strong>
+            <small>Connected Authorized Issuer</small>
+          </div>
+          <div className="stat-card">
+            <span className="stat-icon violet">⬡</span>
+            <strong className="stat-word">On-Chain</strong>
+            <small>Ethereum · Tamper-Proof</small>
           </div>
         </section>
 
@@ -471,7 +500,10 @@ export default function App() {
             </span>
           </section>
         )}
-                <section className="section-heading credentials-heading">
+                </>)}
+
+        {tab === "Issue Credential" && (<>
+        <section className="section-heading credentials-heading">
           <div>
             <h2><span className="heading-icon">✧</span> Issue a Credential</h2>
             <p>Register a verifiable builder achievement on Ethereum Sepolia.</p>
@@ -542,6 +574,9 @@ export default function App() {
             </div>
           )}
         </section>
+        </>)}
+
+        {tab === "Verify Credential" && (<>
         <section className="section-heading credentials-heading">
           <div>
             <h2><span className="heading-icon">✧</span> On-chain credential lookup</h2>
@@ -599,6 +634,9 @@ export default function App() {
           )}
         </section>
 
+        </>)}
+
+        {tab === "Credentials" && (<>
         <section className="section-heading credentials-heading">
           <div>
             <h2><span className="heading-icon">✧</span> Credential management</h2>
@@ -662,28 +700,6 @@ export default function App() {
             <h3>Manage Credential #{credential.id}</h3>
             <p><strong>Current status:</strong> {credential.revoked ? 'Revoked' : credential.valid ? 'Valid' : 'Invalid'}</p>
 
-            <div style={{ marginTop: 20, padding: 18, border: '1px solid #dedee8', borderRadius: 12 }}>
-              <h3>Public verification link</h3>
-              <p>Anyone can open this link to verify the credential without connecting a wallet.</p>
-              <div style={{ display: 'flex', gap: 20, alignItems: 'center', flexWrap: 'wrap' }}>
-                <QRCodeSVG
-                  value={`${window.location.origin}${window.location.pathname}?credential=${credential.id}`}
-                  size={150}
-                  level="H"
-                  includeMargin
-                />
-                <div style={{ flex: '1 1 240px', overflowWrap: 'anywhere' }}>
-                  <p>{`${window.location.origin}${window.location.pathname}?credential=${credential.id}`}</p>
-                  <button className="primary-button" onClick={() => {
-                    const url = `${window.location.origin}${window.location.pathname}?credential=${credential.id}`;
-                    navigator.clipboard.writeText(url).catch(() => window.prompt('Copy link:', url));
-                  }}>
-                    Copy verification link
-                  </button>
-                </div>
-              </div>
-              <small>Deploy the frontend to a public host before sharing. A localhost link only works on your machine.</small>
-            </div>
 
             {!credential.revoked &&
               (chainInfo?.isOwner || wallet.toLowerCase() === credential.issuer.toLowerCase()) && (
@@ -697,33 +713,12 @@ export default function App() {
                 </button>
               )}
 
-            <div style={{ marginTop: 24 }}>
-              <h3>Verify evidence file</h3>
-              <p>Upload the original evidence file to compare its SHA-256 hash with this credential.</p>
-              <input
-                type="file"
-                onChange={handleEvidenceFile}
-                style={{ marginTop: 12, maxWidth: '100%' }}
-              />
-
-              {evidenceFile && <p>Selected file: {evidenceFile.name}</p>}
-
-              {evidenceMatch && (
-                <div style={{ marginTop: 12, overflowWrap: 'anywhere' }}>
-                  <p><strong>File SHA-256:</strong> {evidenceMatch.hash}</p>
-                  <p>
-                    <strong>Result:</strong>{' '}
-                    {evidenceMatch.matches
-                      ? 'Evidence hash matches this credential.'
-                      : 'Evidence hash does not match this credential.'}
-                  </p>
-                </div>
-              )}
-            </div>
           </section>
         )}
 
-        {chainInfo?.isOwner && (
+        </>)}
+
+        {tab === "Manage Issuers" && chainInfo?.isOwner && (
           <>
             <section className="section-heading credentials-heading">
               <div>
@@ -782,12 +777,69 @@ export default function App() {
           </>
         )}
 
+        {tab === "Overview" && (<>
+        <section className="section-heading credentials-heading">
+          <div>
+            <h2><span className="heading-icon">✦</span> Quick Access</h2>
+            <p>Access all your credential tools in one place.</p>
+          </div>
+        </section>
+
+        <section className="feature-grid">
+          {[
+  { name: 'Credentials', icon: '✧', desc: 'View and manage on-chain achievements.', tone: 'violet' },
+  { name: 'Issue Credential', icon: '＋', desc: 'Issue a verifiable achievement to a builder.', tone: 'blue' },
+  { name: 'Verify Credential', icon: '◈', desc: 'Verify credentials directly on Ethereum.', tone: 'pink' },
+  { name: 'Manage Issuers', icon: '♙', desc: 'Control authorized credential issuers.', tone: 'gold' },
+  { name: 'Evidence Verification', icon: '✓', desc: 'Compare evidence files using SHA-256.', tone: 'green' },
+  { name: 'Share & QR', icon: '▦', desc: 'Create public verification links and QR codes.', tone: 'cyan' },
+].map((feature) => (
+            <button
+              type="button"
+              className="feature-card"
+              key={feature.name}
+              onClick={() => setTab(feature.name)}
+            >
+              <span className={`feature-icon ${feature.tone}`}>{feature.icon}</span>
+              <strong>{feature.name}</strong>
+              <p>{feature.desc}</p>
+              <span className="feature-arrow">Explore ↗</span>
+            </button>
+          ))}
+        </section>
+
+        <section className="activity-promo">
+          <div className="activity-panel">
+            <h2>⚡ Recent Activity</h2>
+            {dashboardCredentials.length > 0 ? (
+              dashboardCredentials.slice(0, 3).map(item => (
+                <div className="activity-item" key={item.id}>
+                  <span className="activity-dot"></span>
+                  <span>Credential #{item.id} · {item.credentialType}</span>
+                  <small>{item.revoked ? 'Revoked' : item.valid ? 'Valid' : 'Invalid'}</small>
+                </div>
+              ))
+            ) : (
+              <p>Load on-chain records from the Credentials section to see recent activity.</p>
+            )}
+            <button className="link-button" onClick={() => setTab('Credentials')}>View All →</button>
+          </div>
+          <div className="promo-panel">
+            <div className="promo-art">◇<span>✓</span></div>
+            <div>
+              <h2>Blockchain-Powered. Future-Ready.</h2>
+              <p>EthProof brings trust, transparency and security to digital credentials using Ethereum.</p>
+              <button className="primary-button" onClick={() => setTab('Verify Credential')}>Learn More →</button>
+            </div>
+          </div>
+        </section>
+
         <section className="section-heading credentials-heading">
           <div>
             <h2><span className="heading-icon">✧</span> Featured credentials</h2>
             <p>These three cards are illustrative examples, not on-chain credentials.</p>
           </div>
-          <button className="link-button" onClick={() => setTab('My Credentials')}>View all ↗</button>
+          <button className="link-button" onClick={() => setTab('Credentials')}>View all ↗</button>
         </section>
 
         {tab === 'Explore Builders' && <div className="notice">Builder discovery is planned for the next iteration.</div>}
@@ -802,6 +854,74 @@ export default function App() {
             </article>
           ))}
         </section>
+
+        </>)}
+
+        {tab === "Manage Issuers" && !chainInfo?.isOwner && (
+          <div className="notice">Connect the contract owner wallet on Sepolia to manage issuer permissions.</div>
+        )}
+
+        {tab === "Evidence Verification" && (
+          <section className="stat-card">
+            <h2>Evidence Verification</h2>
+            <p>Compare an original evidence file against the SHA-256 hash recorded on Ethereum.</p>
+            {credential ? (
+              <>
+                <h3>Credential #{credential.id} · {credential.credentialType}</h3>
+                <p><strong>Recorded hash:</strong></p>
+                <p style={{ overflowWrap: 'anywhere' }}>{credential.evidenceHash}</p>
+                <label htmlFor="evidenceUpload">Choose original evidence file</label>
+                <input id="evidenceUpload" type="file" onChange={handleEvidenceFile} style={{ display: 'block', marginTop: 12, maxWidth: '100%' }} />
+                {evidenceFile && <p>Selected file: {evidenceFile.name}</p>}
+                {evidenceMatch && (
+                  <div style={{ marginTop: 16, overflowWrap: 'anywhere' }}>
+                    <p><strong>File SHA-256:</strong> {evidenceMatch.hash}</p>
+                    <p><strong>Result:</strong> {evidenceMatch.matches ? 'Evidence hash matches this credential.' : 'Evidence hash does not match this credential.'}</p>
+                  </div>
+                )}
+              </>
+            ) : (
+              <>
+                <p>Select a credential first to verify its evidence file.</p>
+                <button className="primary-button" onClick={() => setTab("Credentials")}>Choose a credential ↗</button>
+              </>
+            )}
+          </section>
+        )}
+
+        {tab === "Share & QR" && (
+          <section className="stat-card">
+            <h2>Share & QR Verification</h2>
+            <p>Share a public verification link. Anyone can check the credential without connecting a wallet.</p>
+            {credential ? (
+              <>
+                <h3>Credential #{credential.id} · {credential.credentialType}</h3>
+                <div style={{ display: 'flex', gap: 24, alignItems: 'center', flexWrap: 'wrap', marginTop: 20 }}>
+                  <QRCodeSVG
+                    value={`${window.location.origin}${window.location.pathname}?credential=${credential.id}`}
+                    size={180}
+                    level="H"
+                    includeMargin
+                  />
+                  <div style={{ flex: '1 1 240px', overflowWrap: 'anywhere' }}>
+                    <p><strong>Public verification link</strong></p>
+                    <p>{`${window.location.origin}${window.location.pathname}?credential=${credential.id}`}</p>
+                    <button className="primary-button" onClick={() => {
+                      const url = `${window.location.origin}${window.location.pathname}?credential=${credential.id}`;
+                      navigator.clipboard.writeText(url).catch(() => window.prompt('Copy link:', url));
+                    }}>Copy verification link</button>
+                  </div>
+                </div>
+                <p><small>Share this QR code or link after deploying the frontend to a public host.</small></p>
+              </>
+            ) : (
+              <>
+                <p>Select a credential first to generate its QR code and public link.</p>
+                <button className="primary-button" onClick={() => setTab("Credentials")}>Choose a credential ↗</button>
+              </>
+            )}
+          </section>
+        )}
 
         <footer><strong>◆ ETHPROOF</strong><span>PORTABLE REPUTATION FOR BUILDERS</span><span>Prototype · Ethereum Sepolia</span></footer>
       </main>

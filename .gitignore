@@ -27,3 +27,15 @@ dist-ssr
 .env
 .env.*
 !.env.example
+
+# Generated Hardhat files
+cache/
+artifacts/build-info/
+ignition/deployments/chain-11155111/artifacts/
+ignition/deployments/chain-11155111/build-info/
+
+# Local backups and accidental diff output
+backups/
+*.backup
+*.before-redesign
+on
